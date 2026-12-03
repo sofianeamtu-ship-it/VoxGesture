@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <title>VoxGesture — Poster Științific A0 MoldSEF (841mm × 1189mm)</title>
+  <style>
+    @page { size: A0 portrait; margin: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+    }
+    .poster {
+      width: 841mm;
+      min-height: 1189mm;
+      background: #ffffff;
+      padding: 26mm;
+      display: flex;
+      flex-direction: column;
+      gap: 16mm;
+    }
+    .banner {
+      background: linear-gradient(135deg, #0f172a 0%, #0369a1 100%);
+      color: #ffffff;
+      padding: 22mm 26mm;
+      border-radius: 8mm;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .banner h1 { font-size: 48pt; color: #38bdf8; margin-bottom: 5mm; }
+    .banner .subtitle { font-size: 21pt; color: #e2e8f0; max-width: 580mm; }
+    .banner .authors { font-size: 16pt; margin-top: 8mm; color: #cbd5e1; }
+    .columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15mm; flex: 1; }
+    .col { display: flex; flex-direction: column; gap: 14mm; }
+    .card { border: 1.5px solid #cbd5e1; border-radius: 6mm; padding: 11mm; background: #f8fafc; }
+    .card h2 { font-size: 20pt; color: #0369a1; border-bottom: 3px solid #0284c7; padding-bottom: 4mm; margin-bottom: 7mm; }
+    .card p, .card li { font-size: 15pt; line-height: 1.5; margin-bottom: 4mm; }
+    .card ul { padding-left: 8mm; }
+    .formula {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 6mm;
+      border-radius: 4mm;
+      font-family: Consolas, monospace;
+      font-size: 13.5pt;
+      margin: 4mm 0;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 4mm; font-size: 13pt; }
+    th, td { border: 1px solid #cbd5e1; padding: 4mm; text-align: left; }
+    th { background: #0f172a; color: #ffffff; }
+    .hl { background: #e0f2fe; font-weight: 700; }
+    .footer { border-top: 2px solid #cbd5e1; padding-top: 8mm; display: flex; justify-content: space-between; font-size: 14pt; color: #475569; }
+    @media print { body { padding: 0; background: #fff; } }
+  </style>
+</head>
+<body>
+  <div class="poster">
+    <header class="banner">
+      <div>
+        <h1>VOXGESTURE</h1>
+        <div class="subtitle">Sistem Offline de Traducere a Limbajului Semnelor și Triaj Medical de Urgență bazat pe MediaPipe 3D și Rețea Neuronală MLP</div>
+        <div class="authors">
+          Autori: <strong>[Completați: Elev 1]</strong> &amp; <strong>[Completați: Elev 2]</strong> •
+          Instituția: <strong>[Completați: Liceul, Chișinău, Moldova]</strong> •
+          Clasa a XII-a R&amp;D
+        </div>
+      </div>
+      <div style="text-align:right; font-size:15pt; border:2px solid #38bdf8; padding:8mm; border-radius:5mm;">
+        <div style="font-size:19pt; font-weight:800; color:#38bdf8;">SDG 10 &amp; SDG 16</div>
+        <div>0 Bytes Video Egress</div>
+        <div>Conform MoldSEF Anexa 3</div>
+      </div>
+    </header>
+
+    <div class="columns">
+      <div class="col">
+        <section class="card">
+          <h2>1. Problema Clinică</h2>
+          <ul>
+            <li>Peste <strong>70M de persoane surde</strong> întâmpină bariere critice în urgențe (Manchester Triage COD ROȘU).</li>
+            <li>Așteptarea unui interpret uman în Moldova durează <strong>~45 minute</strong>; soluțiile VRI cloud costă €4.800/an și cad fără 4G.</li>
+            <li>Mănușile cu senzori (€350–€1.000) prezintă risc de contaminare biologică în traume cu sânge.</li>
+          </ul>
+        </section>
+        <section class="card">
+          <h2>2. Ipoteza Științifică (H₁)</h2>
+          <p>Transformarea articulațiilor 3D în vectori invarianti la scară (<strong>22D + viteză temporală</strong>) clasificați printr-o rețea <strong>MLP (22→16→8)</strong> crește scorul Macro F1 cu <strong>&ge; 20 p.p.</strong> pe distanțe de <code>0.5m–2.0m</code> față de regulile brute ne-scalate, la o latență CPU <strong>&le; 5 ms</strong>.</p>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="card">
+          <h2>3. Arhitectură Offline &amp; Matematică</h2>
+          <p><strong>MediaPipe HandLandmarker WASM</strong> rulează local din <code>vendor/mediapipe/</code> fără acces internet.</p>
+          <div class="formula">S = ||L₉ - L₀||₂    P'ᵢ = (Lᵢ - L₀) / S    x ∈ ℝ²²</div>
+          <p><strong>Rețea MLP:</strong> Strat ascuns ReLU (16 neuroni) + ieșire Softmax (8 clase de urgență MTS + filtru histerezis 10 cadre).</p>
+          <ul>
+            <li><strong>RED-01/02/03:</strong> Chest Pain, Choking, Allergy (EpiPen)</li>
+            <li><strong>YEL-05/08/12:</strong> Bleeding, Dizziness, Need Help Wave</li>
+            <li><strong>INFO:</strong> Yes (Thumb-Up) &amp; No (2-Finger)</li>
+          </ul>
+        </section>
+      </div>
+
+      <div class="col">
+        <section class="card">
+          <h2>4. Benchmark Multi-Algoritm (N=120)</h2>
+          <table>
+            <thead><tr><th>Algoritm Evaluat</th><th>Acuratețe</th><th>Macro F1</th><th>Latență</th></tr></thead>
+            <tbody>
+              <tr><td>Baseline 1: Reguli Brute</td><td>36.67%</td><td>35.82%</td><td>0.61 ms</td></tr>
+              <tr><td>Alg. 2: Nearest-Centroid 22D</td><td>80.00%</td><td>80.73%</td><td>2.85 ms</td></tr>
+              <tr class="hl"><td>Alg. 3: MLP (22→16→8)</td><td>98.33%</td><td>98.33%</td><td>1.23 ms</td></tr>
+            </tbody>
+          </table>
+          <p style="margin-top:4mm;"><strong>Câștig confirmat:</strong> <strong>+62.51 p.p.</strong> Macro F1 vs. reguli brute; 100.0% acuratețe la distanță 1.5–2.0m (matrice confuzie 118/120).</p>
+        </section>
+
+        <section class="card">
+          <h2>5. Impact Economic Moldova (30p)</h2>
+          <table>
+            <thead><tr><th>Indicator Financiar (UPU)</th><th>MDL / an</th><th>EUR / an</th></tr></thead>
+            <tbody>
+              <tr><td>Economie VRI + Interpretare</td><td>+121.800</td><td>+€6.173</td></tr>
+              <tr><td>Cost Mentenanță Software</td><td>-3.600</td><td>-€182</td></tr>
+              <tr class="hl"><td><strong>Economie Netă / Post Triaj</strong></td><td><strong>118.200 MDL</strong></td><td><strong>€5.991</strong></td></tr>
+            </tbody>
+          </table>
+          <p style="margin-top:4mm;">Proiecție 5 ani (15 secții Moldova): <strong>8.865.000 MDL</strong>. Timp triaj: 45 min ➔ &lt; 5 sec.</p>
+        </section>
+      </div>
+    </div>
+
+    <footer class="footer">
+      <div>Referințe: Zhang et al. (2020) MediaPipe • Mackway-Jones et al. (2014) MTS • Rumelhart et al. (1986) Backprop • WHO (2024) • UNESCO (2021) • GDPR Art. 9</div>
+      <div>Offline-First Assistive Medical AI</div>
+    </footer>
+  </div>
+</body>
+</html>

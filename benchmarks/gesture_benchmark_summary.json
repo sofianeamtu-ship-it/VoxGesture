@@ -1,0 +1,124 @@
+﻿{
+    "benchmark_title":  "VoxGesture Multi-Algorithm Medical Sign Recognition Benchmark (N=120 Held-Out Trials across 0.5m-2.0m)",
+    "evaluated_at":  "2026-12-03T18:03:36Z",
+    "train_size":  400,
+    "test_size":  120,
+    "hypothesis":  "Feeding scale- and translation-invariant 3D skeletal vectors + temporal motion features into a trained 2-Layer MLP classifier improves Macro F1-score by \u003e= 20 pp overall (and restores far-distance 1.5-2.0m recognition) compared to raw unscaled angle/coordinate rules while maintaining classification inference latency \u003c= 5 ms on CPU.",
+    "algorithms":  [
+                       {
+                           "name":  "Baseline 1: Raw Unscaled Rule Heuristic",
+                           "accuracy_pct":  36.67,
+                           "macro_f1_pct":  35.82,
+                           "far_distance_accuracy_pct":  52.5,
+                           "mean_inference_ms":  0.607
+                       },
+                       {
+                           "name":  "Algorithm 2: Normalized Nearest-Centroid Prototype",
+                           "accuracy_pct":  80,
+                           "macro_f1_pct":  80.73,
+                           "mean_inference_ms":  2.846
+                       },
+                       {
+                           "name":  "Algorithm 3: Trained 2-Layer MLP (22-\u003e16-\u003e8 Softmax)",
+                           "accuracy_pct":  98.33,
+                           "macro_f1_pct":  98.33,
+                           "far_distance_accuracy_pct":  100,
+                           "mean_inference_ms":  1.229,
+                           "macro_f1_gain_vs_rule_pp":  62.51
+                       }
+                   ],
+    "mlp_confusion_matrix":  {
+                                 "labels":  [
+                                                "GEST_CHEST_PAIN",
+                                                "GEST_CHOKING",
+                                                "GEST_ALLERGY",
+                                                "GEST_BLEEDING",
+                                                "GEST_DIZZINESS",
+                                                "GEST_NEED_HELP",
+                                                "GEST_YES",
+                                                "GEST_NO"
+                                            ],
+                                 "matrix":  [
+                                                [
+                                                    14,
+                                                    0,
+                                                    0,
+                                                    1,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0
+                                                ],
+                                                [
+                                                    0,
+                                                    15,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0
+                                                ],
+                                                [
+                                                    0,
+                                                    0,
+                                                    15,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0
+                                                ],
+                                                [
+                                                    1,
+                                                    0,
+                                                    0,
+                                                    14,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0
+                                                ],
+                                                [
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    15,
+                                                    0,
+                                                    0,
+                                                    0
+                                                ],
+                                                [
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    15,
+                                                    0,
+                                                    0
+                                                ],
+                                                [
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    15,
+                                                    0
+                                                ],
+                                                [
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    0,
+                                                    15
+                                                ]
+                                            ]
+                             }
+}

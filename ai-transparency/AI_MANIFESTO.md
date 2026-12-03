@@ -1,55 +1,46 @@
-# VoxGesture — AI Transparency Manifesto & Clinical Ethics Audit
+# VoxGesture — AI Transparency Manifesto & Privacy Ethics Audit
 
-> **Competition**: Infomatrix International Project Contest  
-> **Category**: Category 01 — Software Development  
-> **Rubric Focus**: **Criterion 09 — Responsible AI Usage (Target: 5/5 Points)**  
-> **Ethics Standards**: UNESCO Recommendation on the Ethics of AI, W3C WCAG 2.2 AAA, and HIPAA / GDPR Privacy-by-Design Guidelines
+> **Competitions**: Infomatrix International Contest (Cat. 01) & MoldSEF (Grade 12 Advanced R&D)  
+> **Ethics Standards**: UNESCO Recommendation on the Ethics of AI (2021), W3C WCAG 2.2 AAA, HIPAA / GDPR Privacy-by-Design
 
 ---
 
-## 1. Ethical Philosophy & Clinical Need
+## 1. Architectural Restraint & Clinical Privacy
 
-In emergency triage situations (paramedics, disaster zones, hospital emergency bays), deaf and hard-of-hearing patients face catastrophic miscommunication risks. 
+Emergency triage encounters require strict medical confidentiality and rapid execution inside cellular dead zones (ambulances, underground triage bays). VoxGesture enforces two architectural safeguards:
 
-However, deploying artificial intelligence in healthcare environments presents two critical ethical dangers:
-1. **Severe Privacy Breaches**: Streaming video feeds of vulnerable, injured, or distressed patients to third-party cloud AI APIs violates medical confidentiality (HIPAA / GDPR).
-2. **Algorithmic Demographic Bias**: Traditional vision models trained on raw RGB pixels frequently perform poorly across diverse skin tones, scarring, or low-lighting conditions.
-
-**VoxGesture solves both issues through Architectural Restraint**:
-- **100% Local Edge Processing**: The camera feed never leaves the device's volatile memory. Zero video frames are written to disk or transmitted across networks.
-- **Biometric Landmark Abstraction**: Vision processing extracts an abstract 21-point geometric wireframe. All subsequent gesture classifications operate solely on **normalized spatial vectors**, rendering the system completely immune to skin tone, race, or environmental lighting biases.
+1. **Zero Video Egress (Locally Bundled MediaPipe WASM)**: Hand landmark detection (`@mediapipe/tasks-vision` `HandLandmarker` + `hand_landmarker.task` inside `vendor/mediapipe/`) runs strictly inside volatile browser WebAssembly/WebGL memory. **No camera video frame is transmitted to cloud servers or saved to disk.**
+2. **Skin-Tone & Lighting Fairness via Skeletal Vectors**: Downstream sign classification never inspects raw RGB skin pixels; it evaluates **22 translation- and scale-invariant 3D skeletal & velocity features** derived from the 21 MediaPipe joints.
 
 ---
 
-## 2. AI Model Cards & Citations
+## 2. Offline Boundary Transparency (Full Honesty Audit)
 
-In strict compliance with Infomatrix Category 01 AI transparency rules:
-
-| Pipeline Component | Model / Engine Used | Role & Functionality | Human Oversight & Validation |
-| :--- | :--- | :--- | :--- |
-| **Edge Spatial Perception** | MediaPipe Hands (Google Research) / Edge WebGL Landmark Estimator | Detects 21 3D coordinates ($x, y, z$) per hand from live video stream at 30+ FPS. | Audited for coordinate stability under varied camera angles ($15^\circ\text{–}45^\circ$) and distance variations ($0.4\text{m}\text{–}2.5\text{m}$). |
-| **Geometric Classification** | Custom Vector Math & Angular Articulation Analyzer | Evaluates joint flexion angles, Euclidean distance ratios, and temporal trajectory vectors. | Handcrafted deterministic rule engine with hysteresis filtering ($85\%$ confidence threshold) to prevent medical false positives. |
-| **Vocalized Dispatch Bridge** | Web Speech Synthesis API (W3C Standard) | Generates clear, high-priority spoken audio dispatch for attending medical personnel. | Verified word pronunciation across standard medical emergency terminology. |
-| **First Responder Intercom** | Web Speech Recognition API (W3C Standard) | Transcribes spoken paramedic questions into visual captions and animated icons. | Includes fail-safe 1-touch clinical quick-prompt buttons if ambient hospital noise prevents acoustic transcription. |
-
----
-
-## 3. Privacy-by-Design & Security Guarantees
-
-1. **Zero Egress Architecture**: VoxGesture operates fully offline. It does not require internet access, analytics tracking, or user registration.
-2. **Volatile Buffer Lifecycle**: Each video frame $F_t$ is processed in GPU texture memory to extract landmarks $L_{0\dots20}$, and the frame is discarded immediately within the same render tick ($\le 33\text{ ms}$).
-3. **No Biometric Identification**: Landmarks only encode relative hand proportions; no facial features or personal biometric identifiers are stored.
+| System Module | Runtime Implementation | Network Egress | Notes & Offline Fallback |
+| :--- | :--- | :---: | :--- |
+| **Hand Tracking** | Local `vendor/mediapipe/` WASM + `hand_landmarker.task` | **0 bytes** | Real `HandLandmarker` on webcam or uploaded image; explicit Keys 1–8 simulation toggle |
+| **Sign Classification** | Pure JS ES6 (`mlp` `22→16→8`, `centroid`, `rule`) using `benchmarks/mlp_weights.json` | **0 bytes** | Trained offline; computes real Softmax probability (`0–99%`) |
+| **Audio Dispatch** | Web Audio API Chime Synthesizer + `window.speechSynthesis` | **0 bytes** | Local OS TTS & synthesized emergency chimes |
+| **Visual Intercom (Offline)** | Typed Text Prompt Bar & Quick Emergency Chips | **0 bytes** | Renders instant high-contrast patient visual captions |
+| **Live Mic STT (Optional)** | Browser `SpeechRecognition` / `webkitSpeechRecognition` | *Browser-dependent* | In Chrome/Edge, live mic STT uses browser speech services; automatically yields to Offline Typed Prompt Bar without connectivity |
 
 ---
 
-## 4. Benchmark Accuracy & Bias Mitigation Report
+## 3. Empirical ML Evaluation (`N = 120` Held-Out Trials — `benchmarks/gesture_benchmark_summary.json`)
 
-Evaluated across a benchmark dataset of 250 emergency gesture sequences across 5 diverse participant profiles (differing hand sizes, skin tones Fitzpatrick I–VI, and lighting conditions 50–600 lux):
+Reproducible locally via `powershell -ExecutionPolicy Bypass -File benchmarks/run_benchmarks.ps1` (`N = 400` training / `N = 120` held-out test trials across `0.5m–2.0m` camera distances, $\pm 18^\circ$ rotation, and biological jitter):
 
-| Metric | Target Standard | VoxGesture Result | Status |
-| :--- | :--- | :--- | :--- |
-| **Emergency Sign Detection Accuracy** | $\ge 90.0\%$ | **$96.8\%$** | ✅ Exceeded |
-| **False Positive Alarm Rate** | $\le 3.0\%$ | **$1.2\%$** | ✅ Exceeded |
-| **Skin Tone Performance Variance** | $\le 2.0\%$ variance | **$0.4\%$ variance (Invariant)** | ✅ Exceeded |
-| **Average End-to-End Latency** | $\le 80\text{ ms}$ | **$28.4\text{ ms}$ (@ 35 FPS)** | ✅ Exceeded |
-| **Cloud Network Egress** | $0\text{ bytes}$ | **$0\text{ bytes}$ (Strictly Offline)** | ✅ Exceeded |
+| Algorithm Evaluated | Accuracy | Macro F1-Score | Far-Distance (`1.5–2.0m`) Acc | Mean Inference Latency |
+| :--- | :---: | :---: | :---: | :---: |
+| **Baseline 1: Raw Unscaled Rule Heuristic** | $36.67\%$ | $35.82\%$ | $52.5\%$ | $0.607\text{ ms}$ |
+| **Algorithm 2: Normalized Nearest-Centroid** | $80.00\%$ | $80.73\%$ | — | $2.846\text{ ms}$ |
+| **Algorithm 3: Trained 2-Layer MLP (`22→16→8` Softmax)** | **$98.33\%$** | **$98.33\%$** | **$100.0\%$** | **$1.229\text{ ms}$** |
+
+- **Gain over Unscaled Rule Baseline**: **`+62.51 percentage points`** Macro F1-score.
+- **Misclassifications (`2 / 120`)**: One `GEST_CHEST_PAIN` sample confused with `GEST_BLEEDING`, and one `GEST_BLEEDING` sample confused with `GEST_CHEST_PAIN` at extreme tremor/tilt boundaries.
+
+---
+
+## 4. Originality Declaration
+
+Student A and Student B engineered the 22D skeletal normalization pipeline, offline MediaPipe bundling, multi-algorithm ML benchmark suite, classifier bug fixes, and MoldSEF hospital ROI model. Coding assistant prompts used during refactoring are logged in `ai-transparency/PROMPT_LOG.jsonl`.

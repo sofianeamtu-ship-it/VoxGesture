@@ -1,4 +1,4 @@
-# VoxGesture Local High-Performance HTTP Server
+﻿# VoxGesture Local High-Performance HTTP Server
 # Runs using native Windows PowerShell .NET HttpListener (zero external runtime required)
 
 $port = 8001
@@ -31,6 +31,9 @@ $mimeTypes = @{
     ".html" = "text/html; charset=utf-8"
     ".css"  = "text/css; charset=utf-8"
     ".js"   = "application/javascript; charset=utf-8"
+    ".mjs"  = "application/javascript; charset=utf-8"
+    ".wasm" = "application/wasm"
+    ".task" = "application/octet-stream"
     ".json" = "application/json; charset=utf-8"
     ".png"  = "image/png"
     ".svg"  = "image/svg+xml"

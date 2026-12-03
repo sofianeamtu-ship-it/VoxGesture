@@ -1,91 +1,81 @@
-# VoxGesture: Offline Real-Time Sign Language & Emergency Triage Bridge
+# VoxGesture: Offline MediaPipe Sign Language & Emergency Triage Bridge
 
-> **Infomatrix International Project Contest — Category 01: Software Development**  
-> **Team Size**: 1–2 Students | **Target Age**: 14–18  
-> **Primary SDGs**: **SDG 10** (Reduced Inequalities) & **SDG 16** (Peace, Justice & Strong Institutions)  
-> **Target Evaluation Score**: **45 / 45 Points (5/5 across all 9 criteria)**
+> **Competitions**: Infomatrix International Project Contest (Category 01) & MoldSEF (Grade 12 Advanced R&D)  
+> **Primary UN SDGs**: **SDG 10** (Reduced Inequalities) & **SDG 16** (Peace, Justice & Strong Institutions)  
+> **Team Roles**: `[Student A Full Name]` (Tech, Computer Vision & ML Lead) & `[Student B Full Name]` (Clinical Research, UI/UX & Economics Lead)
 
 ---
 
 ## 🌟 Executive Overview
 
-**VoxGesture** is a high-speed, edge-native assistive emergency bridge engineered for acute medical encounters (emergency rooms, disaster relief, ambulances, and police interactions). It bridges communication between deaf/hard-of-hearing patients and emergency first responders via:
+**VoxGesture** is a locally executing, two-way assistive emergency communication bridge for deaf and hard-of-hearing patients in emergency rooms and ambulances. Unlike cloud VRI platforms (which fail in cellular dead zones) or wearable sensor gloves (which raise trauma biohazard issues), VoxGesture operates directly on existing triage computers/tablets:
 
-1. **Edge Landmark Perception (30+ FPS)**: Normalizes 21 3D hand landmarks in real-time without cloud servers.
-2. **Clinical Emergency Classification**: Maps critical signs (*Chest Pain*, *Choking/Airway*, *Severe Allergy/EpiPen*, *Severe Bleeding*, *Dizziness*, *Need Help*, *Yes/No*) to **Manchester Triage System (MTS)** codes.
-3. **Two-Way Intercom Bridge**:
-   - **Patient $\rightarrow$ Paramedic**: Vocalized medical speech dispatch via Web Speech Synthesis + hospital telemetry chimes.
-   - **Paramedic $\rightarrow$ Patient**: Speech-to-Text transcription rendering large, high-contrast visual captions and symbols.
-4. **100% Privacy & Zero Egress**: In compliance with HIPAA and GDPR, camera video frames are processed in local volatile memory and discarded immediately. No patient imagery ever leaves the device.
+1. **100% Offline MediaPipe 3D Hand Perception (`vendor/mediapipe/` + `js/landmark-engine.js`)**: Bundles `@mediapipe/tasks-vision` WASM and `hand_landmarker.task` locally — running real webcam and photo landmark extraction with **0 bytes of video egress**.
+2. **22D Invariant Normalization + Trained 2-Layer MLP (`js/gesture-classifier.js`)**: Transforms 21 raw 3D joints into wrist-centered, palm-scale-invariant spatial + temporal velocity vectors (`22D`), feeding a **trained 2-Layer Neural Network (`22→16 ReLU→8 Softmax`)** from `benchmarks/mlp_weights.json`.
+3. **Manchester Triage System (MTS) Mapping (`js/triage-manager.js`)**: Translates 8 disambiguated emergency signs (`Chest Pain`, `Choking`, `Allergy`, `Bleeding`, `Dizziness`, `Need Help`, `Yes [Thumb-Up]`, `No [2-Finger]`) into MTS severity cards, synthesized voice alerts, and downloadable JSON handover reports.
+4. **Two-Way Offline Clinical Intercom (`js/audio-bridge.js`)**: Pairs zero-egress typed/quick-reply paramedic captions with optional browser microphone STT (honestly documented).
 
 ---
 
-## 🚀 Quick Start (Local Run)
+## 📊 Reproducible ML Benchmark (`N = 120` Held-Out Trials Across `0.5m–2.0m`)
 
-VoxGesture requires **zero npm installations or external runtimes**; it runs natively on any Windows computer.
+Reproduce locally with `powershell -ExecutionPolicy Bypass -File benchmarks/run_benchmarks.ps1` ([`benchmarks/gesture_benchmark_summary.json`](benchmarks/gesture_benchmark_summary.json)):
 
-### Method 1: 1-Click Launcher (Recommended)
-Double-click `run.bat` in the project root:
-```cmd
-run.bat
-```
-This starts the local PowerShell HTTP server and opens your default browser at `http://localhost:8001/`.
+| Algorithm Evaluated | Overall Accuracy | Macro F1-Score | Far-Distance (`1.5–2.0m`) Acc | Mean CPU Latency |
+| :--- | :---: | :---: | :---: | :---: |
+| **Baseline 1: Raw Unscaled Rule Heuristic** | $36.67\%$ | $35.82\%$ | $52.5\%$ | $0.607\text{ ms}$ |
+| **Algorithm 2: Normalized Nearest-Centroid (`22D`)** | $80.00\%$ | $80.73\%$ | — | $2.846\text{ ms}$ |
+| **Algorithm 3: Trained 2-Layer MLP (`22→16→8` Softmax)** | **$98.33\%$** | **$98.33\%$** | **$100.0\%$** | **$1.229\text{ ms}$** |
 
-### Method 2: PowerShell
-```powershell
-powershell -ExecutionPolicy Bypass -File .\server.ps1
-```
-
-### Method 3: Direct Browser Launch
-Open `index.html` directly in Google Chrome or Microsoft Edge.
+- **Macro F1 Gain over Raw Rules**: **`+62.51 percentage points`**, confirming Hypothesis $\mathcal{H}_1$ at `1.23 ms <= 5 ms` CPU inference latency (`118/120` confusion matrix accuracy).
 
 ---
 
-## 🎮 Keyboard & Booth Demo Controls
+## 💰 Hospital Economic ROI (`docs/MOLDSEF_ECONOMIC_BENEFIT.md`)
 
-| Key | Action / Emergency Sign | Triage Code |
-| :---: | :--- | :--- |
-| <kbd>1</kbd> | **Chest Pain / Cardiac Event** | 🚨 **RED (MTS-01)** |
-| <kbd>2</kbd> | **Cannot Breathe / Airway Choking** | 🚨 **RED (MTS-02)** |
-| <kbd>3</kbd> | **Severe Allergy / Anaphylaxis (EpiPen)** | 🚨 **RED (MTS-03)** |
-| <kbd>4</kbd> | **Severe Bleeding / Trauma** | ⚠️ **YELLOW (MTS-05)** |
-| <kbd>5</kbd> | **Dizziness / Head Trauma** | ⚠️ **YELLOW (MTS-08)** |
-| <kbd>6</kbd> | **General Acute Distress (Need Help)** | ⚠️ **YELLOW (MTS-12)** |
-| <kbd>7</kbd> | **Affirmative (Yes)** | ℹ️ **INFO** |
-| <kbd>8</kbd> | **Negative (No)** | ℹ️ **INFO** |
-| <kbd>C</kbd> | **Toggle Webcam Input** | Edge Camera Stream |
-| <kbd>M</kbd> | **Toggle Paramedic Intercom** | Speech-to-Text Intercom |
-| <kbd>E</kbd> | **Export Handover Report** | Download JSON Medical Record |
+Evaluated for emergency triage units in Chișinău, Moldova (replaces €4,800/yr VRI SaaS & ~45-minute human interpreter wait at **0 MDL additional hardware**):
+- **Annual Net Savings per Emergency Triage Bay**: **118.200 MDL / year (€5,991)** (Payback: **< 11 days** on 3,600 MDL/yr maintenance).
+- **5-Year National Projection (15 Hospitals/Stations)**: **8.865.000 MDL (€449.300)** saved + triage intake delay cut from **~45 minutes to < 5 seconds**.
 
 ---
 
-## 📂 Project Architecture
+## 🚀 Quick Start (Zero External Dependencies)
+
+- **Windows**: Double-click `run.bat` (or run `powershell -ExecutionPolicy Bypass -File .\server.ps1` to launch at `http://localhost:8001/`).
+- **Live Controls**: Toggle `Start Live MediaPipe Cam`, upload any hand gesture photo (`Scan Hand Photo`), switch runtime classifiers (`MLP` / `Centroid` / `Rules`), or press Simulation Hotkeys `1–8`, `C` (Camera), `M` (Mic), `E` (Export JSON).
+
+---
+
+## 📂 Complete Project Structure
 
 ```
 voxgesture/
-├── index.html                   # Cockpit UI, video canvas, triage deck, modals
-├── css/
-│   └── styles.css               # Dark emergency medical cockpit design system
+├── index.html                               # Offline Triage Cockpit UI (no self-grading audit popups)
+├── run.bat / server.ps1                     # Local PowerShell server with .wasm/.mjs/.task MIME types
+├── css/styles.css                           # Offline-safe WCAG AAA system styles (no Google Fonts CDN)
+├── vendor/mediapipe/                        # Local offline @mediapipe/tasks-vision WASM + hand_landmarker.task
 ├── js/
-│   ├── app.js                   # Application coordinator & event bindings
-│   ├── landmark-engine.js       # 21-point invariant 3D landmark normalizer
-│   ├── gesture-classifier.js    # Temporal hysteresis classifier & MTS mapping
-│   ├── audio-bridge.js          # Speech synthesis dispatch & voice intercom
-│   └── triage-manager.js        # Manchester Triage System state & event logger
+│   ├── app.js                               # App coordinator, model switcher, offline intercom & hotkeys
+│   ├── landmark-engine.js                   # Offline MediaPipe Video/Image tracking + simulation fallback
+│   ├── gesture-classifier.js                # 22D MLP + Nearest-Centroid + fixed deterministic rules
+│   ├── audio-bridge.js                      # Offline Web Audio + SpeechSynthesis + transparent mic boundary
+│   └── triage-manager.js                    # MTS cards, action checklists & JSON handover export
+├── benchmarks/
+│   ├── run_benchmarks.ps1                   # Reproducible N=400 train / N=120 test benchmark script
+│   ├── mlp_weights.json                     # Exported neural weights & centroids loaded by browser JS
+│   ├── gesture_benchmark_results.csv        # 120 raw trial records across 0.5m-2.0m
+│   └── gesture_benchmark_summary.json       # Precision/Recall/F1, latency & 8x8 confusion matrix
 ├── ai-transparency/
-│   ├── AI_MANIFESTO.md          # Model card, privacy boundaries, UNESCO/HIPAA audit
-│   ├── GESTURE_DATASET_CARD.md  # 21-joint skeletal topology & math formulas
-│   └── PROMPT_LOG.jsonl         # Auditable prompt engineering logbook
-├── docs/
-│   ├── PITCH_AND_STAND_GUIDE.md # 3-minute scripted oral presentation & stand blueprint
-│   └── TRIAGE_PROTOCOL_MTS.md   # Manchester Triage System clinical alignment
-├── server.ps1                   # Native PowerShell HTTP server (port 8001)
-├── run.bat                      # 1-click batch launcher
-└── README.md                    # Project documentation & manual
+│   ├── AI_MANIFESTO.md                      # Honest privacy & offline capability boundary documentation
+│   ├── GESTURE_DATASET_CARD.md              # 22D feature vectors & MTES-120 class specs
+│   └── PROMPT_LOG.jsonl                     # Audited engineering & prompt log
+└── docs/
+    ├── MOLDSEF_ABSTRACT_RO_EN.md            # Template A 2-Page RO/EN Abstract + 6 academic references
+    ├── MOLDSEF_ECONOMIC_BENEFIT.md          # MoldSEF 30-pt ROI financial comparison & Moldova projection
+    ├── MOLDSEF_VISUAL_ANNEX.md              # Architecture diagram, 8x8 confusion matrix & F1 charts
+    ├── JURNAL_DE_EVIDENTA_LOGBOOK.md        # Template B 11-week laboratory logbook
+    ├── STAND_AND_PITCH_BILINGUAL.md         # RO & EN 3-minute pitch scripts & Q&A defense
+    ├── POSTER_A0_PRINT.html                 # Printable 3-column A0 competition poster
+    ├── TRIAGE_PROTOCOL_MTS.md               # Manchester Triage System clinical workflow
+    └── DEPLOYMENT_GUIDE.md                  # GitHub Pages publishing & verification guide
 ```
-
----
-
-## 🏆 Infomatrix Scoring Rubric Alignment (45 / 45)
-
-Click the **"5/5 Rubric Audit"** or **"Responsible AI Log"** buttons in the app header during your live competition presentation to walk the jury through how every single criterion achieves the maximum score!

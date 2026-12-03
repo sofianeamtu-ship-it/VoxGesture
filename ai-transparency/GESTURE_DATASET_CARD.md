@@ -1,55 +1,35 @@
-# VoxGesture — Emergency Sign Dataset Card & Landmark Topology
+# VoxGesture — Emergency Sign Topology & Dataset Card (`MTES-120`)
 
-> **Dataset / Vocabulary Specification**: Medical Triage Emergency Signs (MTES-9)  
-> **Target Standard**: Manchester Triage System (MTS) & Emergency Severity Index (ESI)  
-> **Topology**: 21 3D Skeletal Hand Landmarks (MediaPipe Spec)
-
----
-
-## 1. 21-Landmark Skeletal Graph Definition
-
-```
-        8 (Index Tip)    12 (Middle Tip)   16 (Ring Tip)   20 (Pinky Tip)
-        |                |                 |               |
-        7 (Index DIP)    11 (Middle DIP)   15 (Ring DIP)   19 (Pinky DIP)
-        |                |                 |               |
-        6 (Index PIP)    10 (Middle PIP)   14 (Ring PIP)   18 (Pinky PIP)
-        |                |                 |               |
-   4    5 (Index MCP)----9 (Middle MCP)---13 (Ring MCP)---17 (Pinky MCP)
-  (Tip)                  \       |        /
-    |                     \      |       /
-   3 (Thumb IP)            \     |      /
-    |                       \    |     /
-   2 (Thumb MCP)             \   |    /
-    \                         \  |   /
-     1 (Thumb CMC)------------ 0 (Wrist Origin)
-```
+> **Benchmark Dataset**: Medical Triage Emergency Signs (`N = 400` train / `N = 120` test generated reproducibly in `benchmarks/run_benchmarks.ps1`)  
+> **Clinical Mapping**: Manchester Triage System (MTS) • **Skeleton**: 21 3D Landmarks (MediaPipe Hand Spec)
 
 ---
 
-## 2. Mathematical Normalization Formula
+## 1. 22-Dimensional Scale- & Translation-Invariant Feature Vector ($\mathbf{x} \in \mathbb{R}^{22}$)
 
-To render the system invariant to camera distance, patient height, and optical zoom:
+Given 21 raw 3D coordinates $L_i = (x_i, y_i, z_i)$ from MediaPipe `HandLandmarker`:
 
-1. **Origin Translation**:
-   $$\vec{P}_i = L_i - L_0, \quad i \in [0, 20]$$
-2. **Scale Invariance Factor ($S$)**:
-   $$S = \|\vec{P}_9 - \vec{P}_0\|_2 = \sqrt{(x_9 - x_0)^2 + (y_9 - y_0)^2 + (z_9 - z_0)^2}$$
-   $$\vec{P}'_i = \frac{\vec{P}_i}{S}$$
-3. **Phalanx Flexion State Function**:
-   $$\text{Extended}(F) = \begin{cases} 1 & \text{if } \|\vec{P}'_{\text{tip}} - \vec{P}'_0\|_2 > 1.25 \cdot \|\vec{P}'_{\text{pip}} - \vec{P}'_0\|_2 \\ 0 & \text{otherwise} \end{cases}$$
+1. **Wrist-Origin Translation & Euclidean Palm Scaling**:
+   $$S = \max\left(0.02,\ \|L_9 - L_0\|_2\right), \qquad \vec{P}'_i = \frac{L_i - L_0}{S}$$
+2. **Extracted Feature Coordinates (`22D` identical in JS & PowerShell)**:
+   - $x_{0..1}$: Body-zone wrist anchor $(x_0, y_0)$
+   - $x_{2..11}$: Normalized $(x', y') / 2.5$ for the 5 fingertips (`4, 8, 12, 16, 20`)
+   - $x_{12..16}$: Phalanx extension ratios $\|\vec{P}'_{\text{tip}}\|_2 / (2.0 \cdot \|\vec{P}'_{\text{pip}}\|_2)$
+   - $x_{17..18}$: Thumb-to-Index pinch distance $\|\vec{P}'_4 - \vec{P}'_8\|_2 / 2.0$ and Thumb-to-Middle distance
+   - $x_{19..20}$: Smoothed temporal wrist motion velocities $(v_x, v_y)$
+   - $x_{21}$: Mean four-finger aperture score
 
 ---
 
-## 3. Emergency Gesture Vocabulary & Triage Codes
+## 2. Emergency Sign Classes (Disambiguated & Verified)
 
-| Gesture ID | Sign Name | Anatomical Feature Signature | Triage Severity | Manchester Code |
-| :--- | :--- | :--- | :--- | :--- |
-| `GEST_CHEST_PAIN` | **Chest Pain / Cardiac** | Clenched fist ($\text{All } \text{Extended}=0$), localized over chest zone ($y_{\text{wrist}} \in [0.4, 0.75]$), high micro-tremor. | 🚨 **RED** | Red 01: Cardiac Arrest / Angina |
-| `GEST_CHOKING` | **Cannot Breathe / Airway** | Grasping hand positioned at throat / neck ($y_{\text{wrist}} \le 0.35$). | 🚨 **RED** | Red 02: Inadequate Airway / Stridor |
-| `GEST_ALLERGY` | **Severe Allergy / Anaphylaxis** | Rapid pinching gesture ($\|\vec{P}'_4 - \vec{P}'_8\|_2 < 0.15$) directed toward lateral thigh/arm (EpiPen injection imitation). | 🚨 **RED** | Red 03: Acute Anaphylaxis |
-| `GEST_BLEEDING` | **Severe Bleeding** | Flat open hand ($\text{All } \text{Extended}=1$) pressed firmly against contralateral arm/torso with rhythmic pulse. | ⚠️ **YELLOW** | Yellow 05: Uncontrolled Hemorrhage |
-| `GEST_DIZZINESS` | **Dizziness / Concussion** | Index extended ($\text{Ext}_1=1, \text{Ext}_{2\dots4}=0$), circular trajectory ($r \in [20, 60]\text{px}$) near cranial region ($y \le 0.3$). | ⚠️ **YELLOW** | Yellow 08: Acute Neurological Deficit |
-| `GEST_NEED_HELP` | **Urgent Distress Wave** | Open palm waving rapidly ($v_x > 350\text{ px/s}$, frequency $2\text{–}4\text{ Hz}$). | ⚠️ **YELLOW** | Yellow 12: General Acute Distress |
-| `GEST_YES` | **Affirmative / Yes** | Clenched fist with periodic downward angular nod ($v_y > 150\text{ px/s}$). | ℹ️ **INFO** | N/A: Clinical Confirmation |
-| `GEST_NO` | **Negative / No** | Index + Middle extended snapping against Thumb, or rapid horizontal palm shake. | ℹ️ **INFO** | N/A: Clinical Negation |
+| Sign ID | Clinical Meaning | Anatomical & Kinematic Signature | MTS Priority |
+| :--- | :--- | :--- | :--- |
+| `GEST_CHEST_PAIN` | **Chest Pain / Cardiac** | Closed 5-finger fist (`thumb=0, index..pinky=0`) over sternum ($y_0 \approx 0.58$) | 🚨 **RED-01** |
+| `GEST_CHOKING` | **Airway / Choking** | Grasping hand clutched at throat height ($y_0 \le 0.35$) | 🚨 **RED-02** |
+| `GEST_ALLERGY` | **Anaphylaxis / EpiPen** | Tight thumb-index pinch ($\|\vec{P}'_4 - \vec{P}'_8\|_2 < 0.30$), arm/thigh anchor ($x_0 \approx 0.35$) | 🚨 **RED-03** |
+| `GEST_BLEEDING` | **Severe Bleeding** | Steady flat open palm pressed on torso/forearm ($v_x \approx 0.03$, $y_0 \approx 0.54$) | ⚠️ **YEL-05** |
+| `GEST_DIZZINESS` | **Dizziness / Head Trauma** | Index finger extended only, circling cranial region ($y_0 \le 0.30$) | ⚠️ **YEL-08** |
+| `GEST_NEED_HELP` | **Urgent Distress Wave** | Elevated open palm ($y_0 \approx 0.37$) with high horizontal wave velocity ($v_x > 0.16$) | ⚠️ **YEL-12** |
+| `GEST_YES` | **Affirmative (Yes)** | Distinct **Thumb-Up** (`thumb=1`, `index..pinky=0`) — zero overlap with Chest Pain | 🟢 **INFO-YES** |
+| `GEST_NO` | **Negative (No)** | Index & Middle extended (`index=1, middle=1, ring=0, pinky=0`) | 🔵 **INFO-NO** |

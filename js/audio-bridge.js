@@ -1,7 +1,8 @@
 /**
- * VoxGesture: Two-Way Audio Communication & Intercom Bridge
- * 1. Dispatches vocalized medical alerts to attending paramedics via SpeechSynthesis.
- * 2. Transcribes paramedic speech into high-contrast captions & symbols for deaf patients.
+ * VoxGesture: Two-Way Audio & Offline Clinical Intercom Bridge
+ * 1. Offline Audio Alerts & SpeechSynthesis: Plays Web Audio telemetry chimes & speaks triage alerts locally.
+ * 2. First-Responder Intercom: Supports Offline Quick-Prompt / Custom Text Captioning (0 bytes network egress)
+ *    plus optional browser SpeechRecognition mic (clearly labeled when browser engine uses online STT).
  */
 
 export class AudioBridge {
@@ -10,8 +11,10 @@ export class AudioBridge {
     this.speechRate = options.rate || 1.0;
     this.audioCtx = null;
     this.onTranscription = options.onTranscription || (() => {});
+    this.onStatusChange = options.onStatusChange || (() => {});
     this.isListening = false;
     this.recognition = null;
+    this.speechApiAvailable = false;
 
     this.initAudioContext();
     this.initSpeechRecognition();
@@ -20,24 +23,16 @@ export class AudioBridge {
   initAudioContext() {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        this.audioCtx = new AudioCtx();
-      }
+      if (AudioCtx) this.audioCtx = new AudioCtx();
     } catch (e) {
-      console.warn('Web Audio API not supported on this device.');
+      console.warn('Web Audio API unsupported.');
     }
   }
 
-  /**
-   * Plays a crisp hospital telemetry / triage alert chime using Web Audio synthesis
-   */
   playAlertChime(severity = 'red') {
     if (!this.audioCtx) return;
     try {
-      if (this.audioCtx.state === 'suspended') {
-        this.audioCtx.resume();
-      }
-
+      if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
       const osc = this.audioCtx.createOscillator();
       const gain = this.audioCtx.createGain();
       osc.connect(gain);
@@ -45,7 +40,6 @@ export class AudioBridge {
 
       const now = this.audioCtx.currentTime;
       if (severity === 'red') {
-        // High-frequency dual alert tone (880Hz -> 1174Hz)
         osc.frequency.setValueAtTime(880, now);
         osc.frequency.setValueAtTime(1174, now + 0.12);
         gain.gain.setValueAtTime(0.3, now);
@@ -53,7 +47,6 @@ export class AudioBridge {
         osc.start(now);
         osc.stop(now + 0.35);
       } else {
-        // Calming confirmation chime (523Hz -> 659Hz)
         osc.frequency.setValueAtTime(523.25, now);
         osc.frequency.setValueAtTime(659.25, now + 0.1);
         gain.gain.setValueAtTime(0.2, now);
@@ -62,42 +55,30 @@ export class AudioBridge {
         osc.stop(now + 0.25);
       }
     } catch (e) {
-      console.warn('Alert chime error:', e);
+      console.warn('Chime note:', e);
     }
   }
 
-  /**
-   * Dispatches vocalized spoken alert for attending paramedic
-   */
   vocalize(text, severity = 'red') {
     if (!this.synth || !text) return;
-
     this.playAlertChime(severity);
-
-    // Cancel current speech if speaking to prioritize latest triage message
     this.synth.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = this.speechRate;
     utterance.pitch = 1.0;
 
-    // Pick clear English voice
     const voices = this.synth.getVoices();
-    const naturalVoice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Microsoft'))) || voices[0];
-    if (naturalVoice) {
-      utterance.voice = naturalVoice;
-    }
+    const enVoice = voices.find(v => v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Microsoft') || v.name.includes('Google'))) || voices[0];
+    if (enVoice) utterance.voice = enVoice;
 
     this.synth.speak(utterance);
   }
 
-  /**
-   * Initializes Speech Recognition for first responder questions
-   */
   initSpeechRecognition() {
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRec) {
-      console.warn('SpeechRecognition API not available in this browser. Quick question chips will be used.');
+      this.speechApiAvailable = false;
       return;
     }
 
@@ -106,30 +87,39 @@ export class AudioBridge {
       this.recognition.continuous = true;
       this.recognition.interimResults = true;
       this.recognition.lang = 'en-US';
+      this.speechApiAvailable = true;
 
       this.recognition.onresult = (event) => {
         let transcript = '';
         for (let i = event.resultIndex; i < event.results.length; ++i) {
           transcript += event.results[i][0].transcript;
         }
-        this.onTranscription({ text: transcript, isFinal: event.results[event.results.length - 1].isFinal });
+        this.onTranscription({
+          text: transcript,
+          isFinal: event.results[event.results.length - 1].isFinal,
+          source: 'Browser SpeechRecognition'
+        });
       };
 
       this.recognition.onerror = (e) => {
-        console.warn('Speech recognition error:', e);
         this.isListening = false;
+        const msg = e.error === 'network'
+          ? 'Browser STT requires internet — use Offline Visual Prompt bar below (0 bytes egress).'
+          : `Mic note (${e.error}) — Offline Visual Prompt bar remains active.`;
+        this.onStatusChange(msg);
       };
 
-      this.recognition.onend = () => {
-        this.isListening = false;
-      };
+      this.recognition.onend = () => { this.isListening = false; };
     } catch (e) {
-      console.warn('SpeechRecognition init failed:', e);
+      this.speechApiAvailable = false;
     }
   }
 
   toggleMicrophone() {
-    if (!this.recognition) return false;
+    if (!this.recognition) {
+      this.onStatusChange('SpeechRecognition unavailable; using Offline Visual Prompt bar.');
+      return false;
+    }
 
     if (this.isListening) {
       this.recognition.stop();
@@ -138,8 +128,9 @@ export class AudioBridge {
       try {
         this.recognition.start();
         this.isListening = true;
+        this.onStatusChange('Browser Mic Active (Note: Chrome STT may use OS/Cloud)');
       } catch (err) {
-        console.warn('Recognition start error:', err);
+        this.isListening = false;
       }
     }
     return this.isListening;
