@@ -17,17 +17,18 @@
 
 ---
 
-## 📊 Reproducible ML Benchmark (`N = 120` Held-Out Trials Across `0.5m–2.0m`)
+## 📊 Reproducible ML Benchmark (`N = 120` Held-Out Trials Across `0.5m–2.0m`, `±75°` Tilt)
 
-Reproduce locally with `powershell -ExecutionPolicy Bypass -File benchmarks/run_benchmarks.ps1` ([`benchmarks/gesture_benchmark_summary.json`](benchmarks/gesture_benchmark_summary.json)):
+Reproduce locally with `powershell -ExecutionPolicy Bypass -File benchmarks/run_benchmarks.ps1` ([`benchmarks/gesture_benchmark_summary.json`](benchmarks/gesture_benchmark_summary.json)), and capture/evaluate real webcam MediaPipe recordings via [`benchmarks/capture_and_eval_real.html`](benchmarks/capture_and_eval_real.html):
 
 | Algorithm Evaluated | Overall Accuracy | Macro F1-Score | Far-Distance (`1.5–2.0m`) Acc | Mean CPU Latency |
 | :--- | :---: | :---: | :---: | :---: |
-| **Baseline 1: Raw Unscaled Rule Heuristic** | $36.67\%$ | $35.82\%$ | $52.5\%$ | $0.607\text{ ms}$ |
-| **Algorithm 2: Normalized Nearest-Centroid (`22D`)** | $80.00\%$ | $80.73\%$ | — | $2.846\text{ ms}$ |
-| **Algorithm 3: Trained 2-Layer MLP (`22→16→8` Softmax)** | **$98.33\%$** | **$98.33\%$** | **$100.0\%$** | **$1.229\text{ ms}$** |
+| **Baseline 1: Raw Unscaled Rule Heuristic** | $31.67\%$ | $29.47\%$ | $40.0\%$ | — |
+| **Algorithm 2: Rotation-Invariant Nearest-Centroid (`22D`)** | $81.67\%$ | $82.40\%$ | — | — |
+| **Algorithm 3: Trained 2-Layer MLP (`22→16→8` Softmax)** | **$96.67\%$** | **$96.69\%$** | **$97.5\%$** | **$0.536\text{ ms}$** |
 
-- **Macro F1 Gain over Raw Rules**: **`+62.51 percentage points`**, confirming Hypothesis $\mathcal{H}_1$ at `1.23 ms <= 5 ms` CPU inference latency (`118/120` confusion matrix accuracy).
+- **Macro F1 Gain over Raw Rules**: **`+67.22 percentage points`**, confirming Hypothesis $\mathcal{H}_1$ across both `0.5m–2.0m` scale and `±75°` planar hand rotation at `0.536 ms <= 5 ms` CPU inference latency (`116/120` held-out accuracy).
+- **Real Webcam Validation Studio**: Use the in-app `Record Sample` / `Export Real JSON` buttons or `benchmarks/capture_and_eval_real.html` to record `N = 80–120` live MediaPipe frames from both teammates and export `real_benchmark_summary.json`.
 
 ---
 

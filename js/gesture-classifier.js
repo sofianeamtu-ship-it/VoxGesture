@@ -100,7 +100,7 @@ export class GestureClassifier {
     this.debounceMs = 1200;
 
     this.modelWeights = null;
-    this.loadModelWeights();
+    this.weightsReadyPromise = this.loadModelWeights();
   }
 
   async loadModelWeights() {
@@ -112,6 +112,7 @@ export class GestureClassifier {
     } catch (e) {
       console.warn('Could not load mlp_weights.json; using geometric fallback:', e);
     }
+    return this.modelWeights;
   }
 
   setAlgorithm(algo) {

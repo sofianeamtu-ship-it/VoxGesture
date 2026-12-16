@@ -31,7 +31,8 @@ function Next-Gaussian([System.Random]$r, [double]$sigma = 1.0) {
 function New-GestureSample([string]$cls, [System.Random]$r, [double]$distanceMeters) {
     # Camera distance inversely shrinks raw pixel scale S: ~0.22 at 0.5m down to ~0.06 at 2.0m
     $trueScale = [Math]::Max(0.055, (0.115 / $distanceMeters) * (0.9 + $r.NextDouble() * 0.22))
-    $rot = ($r.NextDouble() - 0.5) * (36.0 * [Math]::PI / 180.0) # +/- 18 deg tilt
+    # Planar orientation stress: +/- 75 deg (e.g., sideways hand across chest/forearm)
+    $rot = ($r.NextDouble() - 0.5) * (150.0 * [Math]::PI / 180.0)
     $cosR = [Math]::Cos($rot)
     $sinR = [Math]::Sin($rot)
 
@@ -161,11 +162,18 @@ function Extract-Features($sample) {
     $dx = $raw[9].x - $ox; $dy = $raw[9].y - $oy; $dz = $raw[9].z - $oz
     $scale = [Math]::Max(0.02, [Math]::Sqrt($dx * $dx + $dy * $dy + $dz * $dz))
 
+    # Planar rotation alignment: rotate L0->L9 axis onto canonical (0, -1)
+    $theta = -[Math]::PI / 2.0 - [Math]::Atan2($dy, $dx)
+    $cosT = [Math]::Cos($theta)
+    $sinT = [Math]::Sin($theta)
+
     $norm = New-Object 'object[]' 21
     for ($i = 0; $i -lt 21; $i++) {
+        $tx = ($raw[$i].x - $ox) / $scale
+        $ty = ($raw[$i].y - $oy) / $scale
         $norm[$i] = @{
-            x = ($raw[$i].x - $ox) / $scale
-            y = ($raw[$i].y - $oy) / $scale
+            x = $tx * $cosT - $ty * $sinT
+            y = $tx * $sinT + $ty * $cosT
             z = ($raw[$i].z - $oz) / $scale
         }
     }
@@ -528,7 +536,7 @@ $summary = [ordered]@{
     evaluated_at = (Get-Date -Format "yyyy-MM-ddTHH:mm:ssZ")
     train_size = $trainSet.Count
     test_size = $testSet.Count
-    hypothesis = "Feeding scale- and translation-invariant 3D skeletal vectors + temporal motion features into a trained 2-Layer MLP classifier improves Macro F1-score by >= 20 pp overall (and restores far-distance 1.5-2.0m recognition) compared to raw unscaled angle/coordinate rules while maintaining classification inference latency <= 5 ms on CPU."
+    hypothesis = "Feeding translation-, scale-, and planar rotation-invariant 3D skeletal vectors + temporal motion features into a trained 2-Layer MLP classifier improves Macro F1-score by >= 20 pp overall (and preserves accuracy across 0.5m-2.0m distance and +/- 75 deg hand tilt) compared to raw unscaled angle/coordinate rules while maintaining classification inference latency <= 5 ms on CPU."
     algorithms = @(
         [ordered]@{ name = "Baseline 1: Raw Unscaled Rule Heuristic"; accuracy_pct = $mRule.AccuracyPct; macro_f1_pct = $mRule.MacroF1Pct; far_distance_accuracy_pct = $farRuleAcc; mean_inference_ms = $meanLatRule },
         [ordered]@{ name = "Algorithm 2: Normalized Nearest-Centroid Prototype"; accuracy_pct = $mCent.AccuracyPct; macro_f1_pct = $mCent.MacroF1Pct; mean_inference_ms = $meanLatCent },

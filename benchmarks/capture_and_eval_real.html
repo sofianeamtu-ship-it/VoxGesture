@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VoxGesture — Real MediaPipe Webcam Capture &amp; 3-Model Evaluation Studio</title>
+  <link rel="stylesheet" href="../css/styles.css">
+  <style>
+    body { padding: 1.5rem; max-width: 1200px; margin: 0 auto; }
+    .studio-grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 1.25rem; margin-top: 1rem; }
+    @media (max-width: 900px) { .studio-grid { grid-template-columns: 1fr; } }
+    .studio-card { background: var(--bg-panel); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 1rem; }
+    .class-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.45rem; margin-top: 0.5rem; }
+    .stat-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 0.75rem; }
+    .stat-table th, .stat-table td { border: 1px solid var(--border-subtle); padding: 0.45rem 0.6rem; text-align: left; }
+    .stat-table th { background: var(--bg-card); color: #38BDF8; }
+  </style>
+</head>
+<body>
+  <header style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; border-bottom:1px solid var(--border-subtle); padding-bottom:0.85rem;">
+    <div>
+      <h1 style="font-size:1.35rem; margin:0;">🧪 VoxGesture — Real MediaPipe Capture &amp; Evaluation Studio</h1>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin:0.25rem 0 0;">
+        100% Offline • Captures real 21-point MediaPipe WASM landmarks &amp; evaluates MLP vs. Nearest-Centroid vs. Normalized Rules
+      </p>
+    </div>
+    <a href="../index.html" class="btn">← Back to Triage Cockpit</a>
+  </header>
+
+  <main class="studio-grid">
+    <section class="studio-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+        <strong>1. Live MediaPipe Capture Viewport</strong>
+        <span id="studio-mp-status" style="font-size:0.75rem; color:#38BDF8; font-family:monospace;">Loading MediaPipe WASM...</span>
+      </div>
+      <div class="video-viewport" style="border-radius:8px;">
+        <video id="studio-video" autoplay playsinline muted style="position:absolute; width:100%; height:100%; object-fit:cover; transform:scaleX(-1); opacity:0.7;"></video>
+        <canvas id="studio-canvas" style="position:absolute; width:100%; height:100%; transform:scaleX(-1); z-index:10;"></canvas>
+      </div>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem; align-items:center;">
+        <button id="btn-studio-cam" class="btn btn-primary">📹 Start Webcam</button>
+        <select id="studio-label-select" class="btn" style="font-size:0.8rem;">
+          <option value="GEST_CHEST_PAIN">GEST_CHEST_PAIN</option>
+          <option value="GEST_CHOKING">GEST_CHOKING</option>
+          <option value="GEST_ALLERGY">GEST_ALLERGY</option>
+          <option value="GEST_BLEEDING">GEST_BLEEDING</option>
+          <option value="GEST_DIZZINESS">GEST_DIZZINESS</option>
+          <option value="GEST_NEED_HELP">GEST_NEED_HELP</option>
+          <option value="GEST_YES">GEST_YES</option>
+          <option value="GEST_NO">GEST_NO</option>
+        </select>
+        <button id="btn-studio-capture" class="btn">⏺ Capture Frame</button>
+        <button id="btn-studio-burst" class="btn" title="Capture 5 frames over 1.5s">⚡ Burst (5x)</button>
+      </div>
+      <div id="studio-banner" style="margin-top:0.65rem; font-size:0.8rem; color:#A7F3D0;"></div>
+      <div class="class-grid" id="class-counts-grid"></div>
+    </section>
+
+    <section class="studio-card">
+      <strong>2. Dataset Management &amp; 3-Algorithm Real Evaluation</strong>
+      <p style="font-size:0.78rem; color:var(--text-muted); margin:0.35rem 0 0.75rem;">
+        Record 10–15 real hand frames per sign (N = 80–120 total across varied distances &amp; wrist tilts), or load an existing <code>real_mediapipe_samples.json</code> file.
+      </p>
+      <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <button id="btn-export-real-json" class="btn">💾 Export Samples JSON (<span id="total-samples-count">0</span>)</button>
+        <button id="btn-export-real-csv" class="btn">📄 Export CSV</button>
+        <label class="btn" style="cursor:pointer;">
+          📂 Load JSON Dataset
+          <input type="file" id="input-load-json" accept=".json" style="display:none;">
+        </label>
+        <button id="btn-run-real-eval" class="btn btn-primary">▶ Evaluate 3 Models</button>
+      </div>
+
+      <table class="stat-table" id="real-eval-table" style="display:none;">
+        <thead>
+          <tr><th>Algorithm</th><th>Accuracy</th><th>Macro F1</th><th>Mean Latency</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <div id="eval-summary-box" style="margin-top:0.75rem; font-size:0.78rem; font-family:monospace; white-space:pre-wrap; background:var(--bg-card); padding:0.75rem; border-radius:8px; border:1px solid var(--border-subtle); display:none;"></div>
+      <button id="btn-download-eval-summary" class="btn" style="margin-top:0.6rem; display:none;">📥 Download real_benchmark_summary.json</button>
+    </section>
+  </main>
+
+  <script type="module">
+    import { LandmarkEngine } from '../js/landmark-engine.js';
+    import { GestureClassifier, GESTURE_DICTIONARY } from '../js/gesture-classifier.js';
+
+    const CLASSES = Object.keys(GESTURE_DICTIONARY);
+    const video = document.getElementById('studio-video');
+    const canvas = document.getElementById('studio-canvas');
+    const statusEl = document.getElementById('studio-mp-status');
+    const bannerEl = document.getElementById('studio-banner');
+    const labelSelect = document.getElementById('studio-label-select');
+    const countsGrid = document.getElementById('class-counts-grid');
+    const totalCountEl = document.getElementById('total-samples-count');
+
+    let samples = [];
+    let latestEvalSummary = null;
+
+    // Override relative paths for benchmarks/ subdirectory
+    class StudioLandmarkEngine extends LandmarkEngine {
+      async initOfflineMediaPipe(runningMode = 'VIDEO') {
+        if (this.mpLoading) return this.handLandmarker;
+        this.mpLoading = true;
+        try {
+          const vision = await import('../vendor/mediapipe/vision_bundle.mjs');
+          const { FilesetResolver, HandLandmarker } = vision;
+          const fileset = await FilesetResolver.forVisionTasks('../vendor/mediapipe/wasm');
+          this.handLandmarker = await HandLandmarker.createFromOptions(fileset, {
+            baseOptions: { modelAssetPath: '../vendor/mediapipe/hand_landmarker.task', delegate: 'CPU' },
+            runningMode, numHands: 1
+          });
+          this.mpReady = true;
+          this.onStatusChange({ mpReady: true });
+        } catch (err) {
+          statusEl.textContent = 'MediaPipe init error: ' + err.message;
+        } finally {
+          this.mpLoading = false;
+        }
+        return this.handLandmarker;
+      }
+    }
+
+    class StudioClassifier extends GestureClassifier {
+      async loadModelWeights() {
+        const resp = await fetch('./mlp_weights.json');
+        if (resp.ok) this.modelWeights = await resp.json();
+        return this.modelWeights;
+      }
+    }
+
+    const engine = new StudioLandmarkEngine(canvas, video, {
+      onStatusChange: (s) => { if (s.mpReady) statusEl.textContent = 'MediaPipe WASM Ready (Offline)'; }
+    });
+    engine.simulationMode = false;
+    const classifier = new StudioClassifier();
+
+    function renderCounts() {
+      totalCountEl.textContent = String(samples.length);
+      countsGrid.innerHTML = CLASSES.map(c => {
+        const n = samples.filter(s => s.label === c).length;
+        return `<div style="background:var(--bg-card); border:1px solid var(--border-subtle); border-radius:6px; padding:0.35rem 0.5rem; font-size:0.72rem;">
+          <div style="color:var(--text-muted);">${c.replace('GEST_', '')}</div>
+          <strong style="color:${n >= 10 ? '#10B981' : '#F59E0B'};">${n}</strong>
+        </div>`;
+      }).join('');
+    }
+    renderCounts();
+
+    function loop(ts) {
+      engine.processFrame(ts);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    document.getElementById('btn-studio-cam').addEventListener('click', async () => {
+      const ok = await engine.startWebcam();
+      bannerEl.textContent = ok ? 'Live MediaPipe webcam active. Hold each sign clearly and click Capture or Burst.' : 'No webcam available. You can still load a recorded JSON dataset on the right.';
+    });
+
+    function captureOne() {
+      if (!engine.rawLandmarks) {
+        bannerEl.textContent = 'No hand detected in frame right now.';
+        return false;
+      }
+      const norm = engine.normalizeLandmarks(engine.rawLandmarks);
+      const frame = {
+        raw: engine.rawLandmarks,
+        normalized: norm.normalized,
+        fingerStates: norm.fingerStates,
+        origin: norm.origin,
+        scale: norm.scale,
+        velocity: engine.velocity
+      };
+      const feat = Array.from(classifier.extractFeatureVector(frame));
+      samples.push({
+        timestamp: new Date().toISOString(),
+        source: 'webcam_mediapipe',
+        label: labelSelect.value,
+        raw_landmarks: engine.rawLandmarks,
+        velocity: { vx: engine.velocity.vx, vy: engine.velocity.vy },
+        features_22d: feat
+      });
+      renderCounts();
+      bannerEl.textContent = `Captured ${labelSelect.value} (Total: ${samples.length})`;
+      return true;
+    }
+
+    document.getElementById('btn-studio-capture').addEventListener('click', captureOne);
+    document.getElementById('btn-studio-burst').addEventListener('click', () => {
+      let count = 0;
+      const timer = setInterval(() => {
+        captureOne();
+        if (++count >= 5) clearInterval(timer);
+      }, 300);
+    });
+
+    document.getElementById('btn-export-real-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(samples, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'real_mediapipe_samples.json';
+      a.click();
+    });
+
+    document.getElementById('btn-export-real-csv').addEventListener('click', () => {
+      const header = ['index,label,source', ...Array.from({ length: 22 }, (_, i) => `f${i}`)].join(',');
+      const rows = samples.map((s, idx) => [idx + 1, s.label, s.source, ...(s.features_22d || [])].join(','));
+      const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'real_mediapipe_samples.csv';
+      a.click();
+    });
+
+    document.getElementById('input-load-json').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (Array.isArray(parsed)) {
+        samples = parsed;
+        renderCounts();
+        bannerEl.textContent = `Loaded ${samples.length} samples from ${file.name}.`;
+      }
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-run-real-eval').addEventListener('click', async () => {
+      await classifier.weightsReadyPromise;
+      if (samples.length === 0) {
+        bannerEl.textContent = 'Capture or load samples before evaluating.';
+        return;
+      }
+      const algos = [
+        { key: 'rule', name: 'Normalized Geometric Rules' },
+        { key: 'centroid', name: 'Nearest-Centroid (Rotation-Invariant 22D)' },
+        { key: 'mlp', name: 'Trained 2-Layer MLP (22->16->8 Softmax)' }
+      ];
+      const results = [];
+      for (const algo of algos) {
+        const cm = Array.from({ length: 8 }, () => Array(8).fill(0));
+        let totalMs = 0;
+        for (const s of samples) {
+          const norm = engine.normalizeLandmarks(s.raw_landmarks);
+          const frame = { raw: s.raw_landmarks, normalized: norm.normalized, fingerStates: norm.fingerStates, origin: norm.origin, scale: norm.scale, velocity: s.velocity || { vx: 0, vy: 0 } };
+          const feat = classifier.extractFeatureVector(frame);
+          const t0 = performance.now();
+          let pred;
+          if (algo.key === 'mlp') pred = classifier.classifyWithMLP(feat).candidate;
+          else if (algo.key === 'centroid') pred = classifier.classifyWithCentroid(feat).candidate;
+          else pred = classifier.classifyWithFixedRules(frame).candidate;
+          totalMs += (performance.now() - t0);
+          const ti = CLASSES.indexOf(s.label);
+          const pi = CLASSES.indexOf(pred);
+          if (ti >= 0 && pi >= 0) cm[ti][pi]++;
+        }
+        let correct = 0, f1Sum = 0;
+        for (let c = 0; c < 8; c++) {
+          const tp = cm[c][c];
+          let fp = 0, fn = 0;
+          for (let j = 0; j < 8; j++) { if (j !== c) { fn += cm[c][j]; fp += cm[j][c]; } }
+          correct += tp;
+          const p = (tp + fp) > 0 ? tp / (tp + fp) : 0;
+          const r = (tp + fn) > 0 ? tp / (tp + fn) : 0;
+          f1Sum += (p + r) > 0 ? (2 * p * r / (p + r)) : 0;
+        }
+        results.push({
+          algorithm: algo.name,
+          accuracy_pct: Number(((correct / samples.length) * 100).toFixed(2)),
+          macro_f1_pct: Number(((f1Sum / 8) * 100).toFixed(2)),
+          mean_latency_ms: Number((totalMs / samples.length).toFixed(4)),
+          confusion_matrix: cm
+        });
+      }
+      const table = document.getElementById('real-eval-table');
+      table.style.display = 'table';
+      table.querySelector('tbody').innerHTML = results.map(r =>
+        `<tr><td>${r.algorithm}</td><td><strong>${r.accuracy_pct}%</strong></td><td><strong>${r.macro_f1_pct}%</strong></td><td>${r.mean_latency_ms} ms</td></tr>`
+      ).join('');
+      latestEvalSummary = { evaluated_at: new Date().toISOString(), dataset_size: samples.length, classes: CLASSES, results };
+      const box = document.getElementById('eval-summary-box');
+      box.style.display = 'block';
+      box.textContent = JSON.stringify(latestEvalSummary, null, 2);
+      document.getElementById('btn-download-eval-summary').style.display = 'inline-flex';
+    });
+
+    document.getElementById('btn-download-eval-summary').addEventListener('click', () => {
+      if (!latestEvalSummary) return;
+      const blob = new Blob([JSON.stringify(latestEvalSummary, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'real_benchmark_summary.json';
+      a.click();
+    });
+  </script>
+</body>
+</html>

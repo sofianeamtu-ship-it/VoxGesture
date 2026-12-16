@@ -263,11 +263,20 @@ export class LandmarkEngine {
     const dz = (middleMcp.z || 0) - (origin.z || 0);
     const scale = Math.max(0.02, Math.sqrt(dx * dx + dy * dy + dz * dz));
 
-    const normalized = raw.map(pt => ({
-      x: (pt.x - origin.x) / scale,
-      y: (pt.y - origin.y) / scale,
-      z: ((pt.z || 0) - (origin.z || 0)) / scale
-    }));
+    // Align wrist->middle-MCP (L0 -> L9) axis to canonical upright vector (0, -1) for planar rotation invariance
+    const theta = -Math.PI / 2 - Math.atan2(dy, dx);
+    const cosT = Math.cos(theta);
+    const sinT = Math.sin(theta);
+
+    const normalized = raw.map(pt => {
+      const tx = (pt.x - origin.x) / scale;
+      const ty = (pt.y - origin.y) / scale;
+      return {
+        x: tx * cosT - ty * sinT,
+        y: tx * sinT + ty * cosT,
+        z: ((pt.z || 0) - (origin.z || 0)) / scale
+      };
+    });
 
     const isExtended = (tipIdx, pipIdx) => {
       const tipDist = Math.hypot(normalized[tipIdx].x, normalized[tipIdx].y);

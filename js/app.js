@@ -43,6 +43,29 @@ class VoxGestureApp {
 
     this.aiModal = document.getElementById('ai-transparency-modal');
     this.methodologyModal = document.getElementById('methodology-modal');
+
+    this.statusBanner = document.getElementById('cockpit-status-banner');
+    this.statusText = document.getElementById('cockpit-status-text');
+    this.btnDismissStatus = document.getElementById('btn-dismiss-status');
+    this.btnRecordSample = document.getElementById('btn-record-sample');
+    this.btnExportSamples = document.getElementById('btn-export-samples');
+    this.recordedCountEl = document.getElementById('recorded-count');
+    this.recordedSamples = [];
+  }
+
+  showStatusBanner(message, level = 'info') {
+    if (!this.statusBanner || !this.statusText) return;
+    const palette = {
+      info: { bg: 'rgba(56, 189, 248, 0.12)', border: 'rgba(56, 189, 248, 0.35)', color: '#BAE6FD' },
+      warn: { bg: 'rgba(245, 158, 11, 0.14)', border: 'rgba(245, 158, 11, 0.4)', color: '#FDE68A' },
+      ok: { bg: 'rgba(16, 185, 129, 0.14)', border: 'rgba(16, 185, 129, 0.4)', color: '#A7F3D0' }
+    };
+    const style = palette[level] || palette.info;
+    this.statusBanner.style.display = 'flex';
+    this.statusBanner.style.background = style.bg;
+    this.statusBanner.style.borderTopColor = style.border;
+    this.statusBanner.style.color = style.color;
+    this.statusText.textContent = message;
   }
 
   initEngines() {
@@ -74,7 +97,10 @@ class VoxGestureApp {
     });
 
     this.landmarkEngine.startSimulation('GEST_CHEST_PAIN');
-    this.triggerGesture('GEST_CHEST_PAIN', false);
+    // Ensure mlp_weights.json finishes loading before initial confidence display
+    this.classifier.weightsReadyPromise.then(() => {
+      this.triggerGesture('GEST_CHEST_PAIN', false);
+    });
   }
 
   triggerGesture(gestureKey, vocalizeAudio = false) {
@@ -160,7 +186,7 @@ class VoxGestureApp {
             if (this.trackingModeLabel) this.trackingModeLabel.textContent = 'MODE: LIVE OFFLINE MEDIAPIPE';
           } else {
             this.btnToggleCam.innerHTML = '<span>📹</span> Start Live MediaPipe Cam';
-            alert('No physical webcam detected. Operating in explicit Simulation mode (Keys 1-8) or upload a hand photo.');
+            this.showStatusBanner('No physical webcam detected. Operating in Simulation mode (Keys 1–8) or use Scan Hand Photo.', 'warn');
           }
         }
       });
@@ -172,11 +198,57 @@ class VoxGestureApp {
         if (!file) return;
         const lm = await this.landmarkEngine.detectHandImageFile(file);
         if (!lm) {
-          alert('MediaPipe HandLandmarker detected 0 hands in this image. Try a clearer hand gesture photo.');
-        } else if (this.trackingModeLabel) {
-          this.trackingModeLabel.textContent = 'MODE: MEDIAPIPE IMAGE SCAN';
+          this.showStatusBanner('MediaPipe HandLandmarker detected 0 hands in this image. Try a clearer hand gesture photo.', 'warn');
+        } else {
+          if (this.trackingModeLabel) this.trackingModeLabel.textContent = 'MODE: MEDIAPIPE IMAGE SCAN';
+          this.showStatusBanner('MediaPipe HandLandmarker extracted 21 3D landmarks from uploaded photo.', 'ok');
         }
         e.target.value = '';
+      });
+    }
+
+    if (this.btnDismissStatus && this.statusBanner) {
+      this.btnDismissStatus.addEventListener('click', () => {
+        this.statusBanner.style.display = 'none';
+      });
+    }
+
+    if (this.btnRecordSample) {
+      this.btnRecordSample.addEventListener('click', () => {
+        const frame = this.landmarkEngine.processFrame(performance.now());
+        if (!frame || !frame.raw) {
+          this.showStatusBanner('No hand landmarks currently visible to record. Start webcam, upload photo, or select a pose.', 'warn');
+          return;
+        }
+        const label = this.classifier.lastTriggeredGesture || this.landmarkEngine.currentSimulationGesture || 'GEST_CHEST_PAIN';
+        const feat = Array.from(this.classifier.extractFeatureVector(frame));
+        this.recordedSamples.push({
+          timestamp: new Date().toISOString(),
+          source: this.landmarkEngine.isStreaming ? 'webcam_mediapipe' : (this.landmarkEngine.uploadedImage ? 'photo_mediapipe' : 'simulation'),
+          label,
+          raw_landmarks: frame.raw,
+          velocity: { vx: frame.velocity.vx, vy: frame.velocity.vy },
+          features_22d: feat
+        });
+        if (this.recordedCountEl) this.recordedCountEl.textContent = String(this.recordedSamples.length);
+        this.showStatusBanner(`Recorded ${label} sample #${this.recordedSamples.length} (${this.recordedSamples[this.recordedSamples.length - 1].source}).`, 'ok');
+      });
+    }
+
+    if (this.btnExportSamples) {
+      this.btnExportSamples.addEventListener('click', () => {
+        if (this.recordedSamples.length === 0) {
+          this.showStatusBanner('No recorded samples yet. Click "Record Sample" while signing first.', 'warn');
+          return;
+        }
+        const blob = new Blob([JSON.stringify(this.recordedSamples, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `voxgesture_real_samples_${this.recordedSamples.length}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.showStatusBanner(`Exported ${this.recordedSamples.length} MediaPipe samples to JSON.`, 'ok');
       });
     }
 

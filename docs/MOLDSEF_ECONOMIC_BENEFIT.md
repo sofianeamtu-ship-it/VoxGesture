@@ -51,3 +51,12 @@ Calculat pentru **1 punct de triaj / secție UPU** care înlocuiește abonamentu
 $$\text{Economie Netă Națională (5 Ani)} = 15 \times 118.200\text{ MDL} \times 5 = \mathbf{8.865.000\text{ MDL (€449.300)}}$$
 
 Cu un cost total de hardware adițional egal cu **0 MDL**, sistemul poate fi instalat imediat prin rețeaua locală pe calculatoarele existente ale unităților UPU din Chișinău, Bălți, Cahul și Comrat.
+
+---
+
+## 5. Surse și Referințe Tarifare Verificabile
+
+1. **Servicii VRI Comerciale (Video Remote Interpreting):** Tarifele comerciale B2B pentru platforme VRI medicale (ex. *AMN Language Services / Martti*, *LanguageLine Solutions* InSight) se situează între `$1.95–$3.25/min` plus abonament lunar de tabletă/licență (`€350–€450/lună`, echivalent `€4.200–€5.400/an`; utilizat conservator în tabel: **€4.800/an**).
+2. **Tarife Interpretare Limbajul Semnelor (Republica Moldova):** Conform *Regulamentului privind serviciile de interpretare a limbajului mimico-gestual* (HG nr. 1429 / Ministerul Muncii și Protecției Sociale) și tarifelor de deplasare urgentă, o intervenție externă de urgență (transport + 1–2 ore interpretare) este estimată la `~450 MDL / intervenție`.
+3. **Curs de Referință BNM (Decembrie 2026):** `1 EUR = 19.73 MDL` (utilizat uniform în toate calculele de conversie MDL/EUR).
+4. **Statistici Clinice & Dizabilitate Auditivă:** Organizația Mondială a Sănătății (OMS — *Deafness and Hearing Loss Fact Sheet*, 2024) și Asociația Surzilor din Republica Moldova (ASRM).

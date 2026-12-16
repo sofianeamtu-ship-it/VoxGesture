@@ -1,44 +1,20 @@
-# JURNAL DE EVIDENȚĂ A CERCETĂRII DE LABORATOR (ȘABLON B — MOLDSEF)
+# JURNAL DE EVIDENȚĂ A CERCETĂRII DE LABORATOR (ȘABLON B — MOLDSEF ANEXA 3)
 ## VoxGesture: Sistem Offline de Traducere a Limbajului Semnelor și Triaj Medical MTS
 
-> **Perioada**: 18 Septembrie 2026 – 03 Decembrie 2026 (11 Săptămâni)  
+> **Perioada**: 18 Septembrie 2026 – 16 Decembrie 2026 (12 Săptămâni)  
 > **Echipa de Cercetare**:
-> - **Autor 1 (`[Completați: Nume Prenume Elev 1]`)**: Tehnic, Computer Vision & ML Architecture Lead (`vendor/mediapipe/`, `landmark-engine.js`, `gesture-classifier.js`, `benchmarks/`)
-> - **Autor 2 (`[Completați: Nume Prenume Elev 2]`)**: Cercetare Clinică, UI/UX & Economie Lead (`TRIAGE_PROTOCOL_MTS.md`, `MOLDSEF_ECONOMIC_BENEFIT.md`, `index.html`, interfon bilingv)  
+> - **Student A (`[Completați: Nume Prenume Elev 1]`)**: Tehnic, Computer Vision & ML Architecture Lead (`vendor/mediapipe/`, `landmark-engine.js`, `gesture-classifier.js`, `benchmarks/`)
+> - **Student B (`[Completați: Nume Prenume Elev 2]`)**: Cercetare Clinică, UI/UX & Economie Lead (`TRIAGE_PROTOCOL_MTS.md`, `MOLDSEF_ECONOMIC_BENEFIT.md`, `index.html`, interfon bilingv)  
 > **Conducător Științific**: `[Completați: Nume Prenume Profesor]` • `[Completați: Liceul, Chișinău]`
 
 ---
 
-### SĂPTĂMÂNA 1: 18–24 Septembrie 2026
-- **Obiectiv**: Identificarea barierei comunicaționale pentru pacienții surzi în triajul de urgență și alinierea la standardul Manchester Triage System (MTS).
-- **Autor 1**: Analiza bibliotecii MediaPipe Hands pentru urmărirea a 21 articulații 3D în browser.
-- **Autor 2**: Studierea codurilor de prioritate MTS (Red/Yellow/Green/Blue) și a timpului de așteptare al interpreților umani în Moldova (~45 min).
-
-### SĂPTĂMÂNA 2: 25 Septembrie – 01 Octombrie 2026
-- **Obiectiv**: Proiectarea normalizării geometrice 3D invariante la translație și scală.
-- **Autor 1**: Implementarea traducerii în originea încheieturii $L_0$ și împărțirea la norma euclidiană palmară $S = \|L_9 - L_0\|_2$ în `js/landmark-engine.js`.
-- **Autor 2**: Definirea celor 8 gesturi clinice esențiale (`Chest Pain`, `Choking`, `Allergy`, `Bleeding`, `Dizziness`, `Need Help`, `Yes`, `No`) în `GESTURE_DATASET_CARD.md`.
-
-### SĂPTĂMÂNA 3–4: 02–15 Octombrie 2026
-- **Obiectiv**: Construirea interfeței dark cockpit medicale (`index.html`, `css/styles.css`) și a sintezei audio (`audio-bridge.js`, `triage-manager.js`).
-- **Autor 1**: Generarea alertelor audio prin Web Audio API și exportul fișierelor JSON de predare către spital.
-- **Autor 2**: Crearea ecranului de subtitrare pentru pacient cu contrast ridicat WCAG AAA și a panoului tactil cu 1 atingere.
-
-### SĂPTĂMÂNA 5–7: 16 Octombrie – 06 Noiembrie 2026
-- **Obiectiv**: Testarea prototipului #1 și pregătirea primei evaluări.
-- **Descoperire Critică (Evaluare #1 — Scor 58%)**: Testarea riguroasă a scos la iveală 4 deficiențe majore: (1) fluxul webcam rula doar animații sintetice fără MediaPipe conectat; (2) tasta `6` (`Need Help`) se suprapunea cu `Bleeding`, tasta `7` (`Yes`) cu `Chest Pain`, iar `Allergy` nu atingea pragul `pinchDist`; (3) fonturile Google și `webkitSpeechRecognition` contraziceau declarația de offline total; (4) lipseau benchmark-ul real $N \ge 100$ și studiul financiar MoldSEF.
-
-### SĂPTĂMÂNA 8–9: 07–22 Noiembrie 2026
-- **Obiectiv**: Integrarea MediaPipe 100% offline și eliminarea tuturor erorilor de clasificare.
-- **Autor 1**: Descărcarea și includerea locală în `vendor/mediapipe/` a runtime-ului `@mediapipe/tasks-vision` WASM și a modelului `hand_landmarker.task` (~7.8 MB) cu tipuri MIME `.wasm` și `.mjs` în `server.ps1`. Refacerea logicii `processFrame()` pentru execuție reală pe camera web și scanare de fotografii PNG/JPG.
-- **Autor 1**: Separarea strictă a gesturilor: `GEST_YES` redefinit ca **Thumb-Up** (`thumb=1`, restul curbate), `GEST_NEED_HELP` definit prin înălțime ridicată + viteză orizontală $v_x$, și ajustarea pensării pentru `GEST_ALLERGY`.
-
-### SĂPTĂMÂNA 10: 23–30 Noiembrie 2026
-- **Obiectiv**: Antrenarea și benchmark-ul comparativ a 3 algoritmi pe $N = 120$ teste independente.
-- **Autor 1**: Construirea scriptului `benchmarks/run_benchmarks.ps1` ($N=400$ train / $N=120$ test pe $0.5\text{m–}2.0\text{m}$), comparând **Reguli Brute ($35.82\%$ F1)** vs. **Nearest-Centroid ($80.73\%$ F1)** vs. **Rețea MLP 2 Straturi antrenată (`22→16→8`: $98.33\%$ F1, latență $1.23\text{ ms}$)**, exportând greutățile reale în `benchmarks/mlp_weights.json`.
-- **Autor 2**: Eliminarea importului extern `fonts.googleapis.com` din `css/styles.css`, adăugarea barei de mesaje offline (`0 bytes egress`) în interfon și eliminarea butonului de auto-notare `5/5 Rubric Audit`.
-
-### SĂPTĂMÂNA 11: 01–03 Decembrie 2026
-- **Obiectiv**: Finalizarea pachetului științific și economic MoldSEF.
-- **Autor 2**: Redactarea studiului ROI pentru Moldova (`MOLDSEF_ECONOMIC_BENEFIT.md`: economie **118.200 MDL/an per secție**), a Rezumatului RO/EN cu 6 referințe, a Anexei Vizuale și a machetei de poster A0 fără sigle comerciale (`docs/POSTER_A0_PRINT.html`).
-- **Rezultat**: Toate cele 4 obiective de trecere la Nota 10 (MediaPipe offline real, MLP benchmarked $N=120$, zero scurgeri de rețea/auto-evaluări și dosar MoldSEF complet) sunt validate.
+| Entry # & Date | Sprint Goal / Hypothesis | Student A Contribution | Student B Contribution | Quantitative Results / Bugs | Next Step |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **#1** <br> 18–24 Sep 2026 | Definirea problemei clinice și alinierea la Manchester Triage System (MTS). | Analiza API-ului `@mediapipe/tasks-vision` (21 articulații 3D în browser). | Studierea codurilor MTS (Red/Yellow/Green/Blue) și a timpilor de așteptare (~45 min). | Identificat 8 gesturi vitale de triaj fără contact în UPU. | Proiectare normalizare geometrică 3D. |
+| **#2** <br> 25 Sep – 01 Oct 2026 | Normalizare 3D invariantă la translație și scală ($L_0 \rightarrow L_9$). | Implementare `normalizeLandmarks()` în `js/landmark-engine.js`. | Documentare 8 clase în `GESTURE_DATASET_CARD.md`. | Vector 22D stabilizat la distanțe variabile; lipsește testul de rotație. | Construire interfață cockpit și alertare audio. |
+| **#3** <br> 02–15 Oct 2026 | Construirea interfeței medicale dark-mode și a sintezei vocale offline. | Modul Web Audio + export JSON predare spital (`triage-manager.js`). | Layout high-contrast WCAG AAA, panou tactil 1-touch (`index.html`, `styles.css`). | Latență UI sub 16 ms; necesară testare cu cameră web reală. | Audit intern pentru Evaluarea #1. |
+| **#4** <br> 16 Oct – 06 Nov 2026 | Audit Evaluare #1: identificarea decalajelor dintre prototip și cerințele R&D. | Audit cod `landmark-engine.js` și `gesture-classifier.js`. | Audit conformitate offline și documentație MoldSEF. | **Scor #1: 58% (6/10)**. Buguri găsite: MediaPipe neconectat, suprapuneri taste 6/7/Allergy, Google Fonts extern. | Integrare MediaPipe WASM 100% offline. |
+| **#5** <br> 07–22 Nov 2026 | Integrare MediaPipe WASM local și eliminarea suprapunerilor între gesturi. | Bundling `vendor/mediapipe/` (WASM + `.task`), MIME `.wasm`/`.mjs` în `server.ps1`; `GEST_YES` Thumb-Up, `GEST_NEED_HELP` cu $v_x$. | Eliminare `fonts.googleapis.com` și buton auto-evaluare; bară interfon offline (`0 bytes egress`). | 0 cereri externe video/font; detectare live + scanare foto PNG/JPG funcționale. | Antrenare și comparare 3 clasificatori ML. |
+| **#6** <br> 23–30 Nov 2026 | Testarea ipotezei $\mathcal{H}_1$: comparație 3 algoritmi pe $N=120$ ($0.5\text{m–}2.0\text{m}$). | Script `benchmarks/run_benchmarks.ps1`: Rules ($35.82\%$ F1) vs. Centroid ($80.73\%$) vs. MLP ($98.33\%$ F1, $1.23\text{ ms}$). | Analiză economică UPU/CNAMUP (`118.200 MDL/an` economie netă) și Rezumat RO/EN. | **Scor #2: 90% (9/10)**. Rămas: normalizare la rotație, dataset webcam real, format 6-col Anexa 3. | Adăugare rotație $\pm 75^\circ$ și Capture Studio. |
+| **#7** <br> 01–16 Dec 2026 | Invarianță la rotație planară ($\theta$ pe $L_0 \rightarrow L_9$), captură webcam reală și export PDF Anexa 2/3. | Aliniere rotație în `landmark-engine.js` & `run_benchmarks.ps1` ($\pm 75^\circ$: Rules $29.47\%$ F1 $\rightarrow$ MLP **$96.69\%$ F1**, $0.536\text{ ms}$); `capture_and_eval_real.html`. | Surse tarifare VRI/BNM în `MOLDSEF_ECONOMIC_BENEFIT.md`, eliminare `alert()` blocante, export PDF Rezumat & Anexă (`<1 MB`). | 0 erori consolă; `mlp_weights.json` așteptat asincron la pornire; tabel Anexa 3 complet. | Colectare 80–120 cadre webcam reale de la ambii autori & completare nume. |
